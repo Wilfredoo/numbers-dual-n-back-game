@@ -1,6 +1,6 @@
 import { h } from './ui.js';
 import * as store from './storage.js';
-import { LANGS, speak, unlock, supported, voiceStatus } from './speech.js';
+import { LANGS, speak, unlock, stop, supported, voiceStatus, numberNames } from './speech.js';
 import { wait } from './ui.js';
 import * as digits from './games/digits.js';
 import * as nback from './games/nback.js';
@@ -86,6 +86,7 @@ window.addEventListener('speech-blocked', () => {
 
 function route() {
   if (cleanup) { cleanup(); cleanup = null; }
+  listenRun++; stop();
   app.replaceChildren();
   const id = location.hash.replace(/^#\/?/, '');
   const game = GAMES[id];
@@ -100,6 +101,48 @@ function route() {
     renderHome();
   }
   window.scrollTo(0, 0);
+}
+
+// "Hear the numbers": tap a digit to hear it, or play 0-9 in order.
+let listenRun = 0; // bumped to cancel a playing sequence
+function numberPanel() {
+  const lang = state.lang;
+  const label = LANGS[lang].label;
+  const names = numberNames(lang);
+  const tiles = Array.from({ length: 10 }, (_, d) => h('button', {
+    class: 'num-tile', type: 'button', 'aria-label': `Hear ${d}`,
+    onclick: () => { listenRun++; setPlaying(false); unlock(); sayOne(d); },
+  }, h('span', { class: 'num-digit' }, d), h('span', { class: 'num-word', lang: LANGS[lang].tag }, names[d])));
+
+  async function sayOne(d) {
+    tiles[d].classList.add('speaking');
+    await speak(String(d), lang);
+    tiles[d].classList.remove('speaking');
+  }
+
+  const playBtn = h('button', { class: 'btn play-all', type: 'button', onclick: async () => {
+    if (playBtn.dataset.playing) { listenRun++; stop(); setPlaying(false); return; }
+    const run = ++listenRun;
+    unlock();
+    setPlaying(true);
+    for (let d = 0; d < 10; d++) {
+      if (run !== listenRun) return;
+      await sayOne(d);
+      await wait(350);
+    }
+    if (run === listenRun) setPlaying(false);
+  } });
+  function setPlaying(on) {
+    if (on) playBtn.dataset.playing = '1'; else delete playBtn.dataset.playing;
+    playBtn.textContent = on ? '■ Stop' : '▶ Play 0–9';
+  }
+  setPlaying(false);
+
+  return h('div', { class: 'listen-panel' },
+    h('div', { class: 'listen-head' },
+      h('div', {}, h('strong', {}, `Hear the numbers in ${label}`), h('div', { class: 'note' }, 'Tap a number, or play them all.')),
+      playBtn),
+    h('div', { class: 'num-grid' }, tiles));
 }
 
 function renderHome() {
@@ -121,9 +164,7 @@ function renderHome() {
       class: code === state.lang ? 'chip on' : 'chip', type: 'button', role: 'radio', 'aria-checked': String(code === state.lang),
       onclick: () => {
         state.lang = code; persist();
-        unlock();
         route(); // redraw: each language has its own levels
-        (async () => { for (const d of ['1', '2', '3']) { await speak(d, code); await wait(150); } })();
       },
       'data-lang': code,
     }, l.label)));
@@ -143,7 +184,7 @@ function renderHome() {
         Object.entries(GAMES).map(([id, g]) => h('a', { class: 'card', href: `#/${id}` },
           h('h2', {}, g.title), h('p', {}, g.blurb), h('span', { class: 'status' }, g.status())))),
       h('section', { class: 'settings' },
-        h('h3', {}, 'Voice'), langButtons, langNote,
+        h('h3', {}, 'Voice'), langButtons, langNote, numberPanel(),
         h('p', { class: 'note' }, 'Progress is saved on this device.'),
         offlineNote,
         h('button', { class: 'btn ghost small', type: 'button', onclick: () => {

@@ -3,21 +3,22 @@
 // If the device has a voice for the language, it reads the numeral ("7") itself.
 // If not, we read the language's own number word with a related voice (`fallback`),
 // which is understandable but only an approximation of the real pronunciation.
+// `names` are the written words shown on screen (defaults to `words`).
 export const LANGS = {
-  en: { tag: 'en-US', label: 'English' },
-  de: { tag: 'de-DE', label: 'Deutsch' },
-  es: { tag: 'es-ES', label: 'Español' },
-  is: { tag: 'is-IS', label: 'Íslenska', fallback: ['nb-NO', 'da-DK', 'de-DE'],
+  en: { tag: 'en-US', label: 'English', names: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'] },
+  de: { tag: 'de-DE', label: 'Deutsch', names: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'] },
+  es: { tag: 'es-ES', label: 'Español', names: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'] },
+  is: { tag: 'is-IS', label: 'Íslenska', names: ['núll', 'einn', 'tveir', 'þrír', 'fjórir', 'fimm', 'sex', 'sjö', 'átta', 'níu'], fallback: ['nb-NO', 'da-DK', 'de-DE'],
     words: ['núll', 'einn', 'tveir', 'thrír', 'fjórir', 'fimm', 'sex', 'sjö', 'átta', 'níu'] },
-  ru: { tag: 'ru-RU', label: 'Русский' },
+  ru: { tag: 'ru-RU', label: 'Русский', names: ['ноль', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'] },
   mn: { tag: 'mn-MN', label: 'Монгол', fallback: ['ru-RU'],
     words: ['тэг', 'нэг', 'хоёр', 'гурав', 'дөрөв', 'тав', 'зургаа', 'долоо', 'найм', 'ес'] },
-  ar: { tag: 'ar-SA', label: 'العربية' },
+  ar: { tag: 'ar-SA', label: 'العربية', names: ['صفر', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'] },
   sw: { tag: 'sw-KE', label: 'Kiswahili', fallback: ['es-ES'],
     words: ['sifuri', 'moja', 'mbili', 'tatu', 'nne', 'tano', 'sita', 'saba', 'nane', 'tisa'] },
-  zh: { tag: 'zh-CN', label: '中文' },
-  ja: { tag: 'ja-JP', label: '日本語' },
-  ko: { tag: 'ko-KR', label: '한국어' },
+  zh: { tag: 'zh-CN', label: '中文', names: ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'] },
+  ja: { tag: 'ja-JP', label: '日本語', names: ['ゼロ', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'] },
+  ko: { tag: 'ko-KR', label: '한국어', names: ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'] },
   qu: { tag: 'qu-PE', label: 'Runa Simi', fallback: ['es-ES'],
     words: ["ch'usaq", 'huk', 'iskay', 'kimsa', 'tawa', 'pichqa', 'suqta', 'qanchis', 'pusaq', 'isqun'] },
   ay: { tag: 'ay-BO', label: 'Aymar aru', fallback: ['es-ES'],
@@ -66,6 +67,8 @@ function plan(text, lang) {
 }
 
 // 'loading' | 'native' | 'approx' (with the fallback voice's language) | 'none'
+export const numberNames = (lang) => LANGS[lang].names || LANGS[lang].words;
+
 export function voiceStatus(lang) {
   if (!synth) return { kind: 'none' };
   if (voices.length === 0) return { kind: 'loading' };
