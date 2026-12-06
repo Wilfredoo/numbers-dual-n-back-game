@@ -37,6 +37,10 @@ export function mount(root, ctx) {
   const message = h('div', { class: 'message', 'aria-live': 'polite' });
   const review = h('div', { class: 'review' });
   const action = h('button', { class: 'btn primary big', type: 'button', onclick: start });
+  // After a round: repeat the same N, or go up a level if it's unlocked.
+  const repeatBtn = h('button', { class: 'btn big secondary', type: 'button', onclick: () => playLevel(runN) });
+  const nextBtn = h('button', { class: 'btn primary big', type: 'button', onclick: () => playLevel(runN + 1) });
+  const actions = h('div', { class: 'actions' }, action, repeatBtn, nextBtn);
   const pad = keypad(onKey, { showBack: false, showOk: false });
 
   root.append(
@@ -44,11 +48,12 @@ export function mount(root, ctx) {
       h('button', { class: 'btn ghost', type: 'button', onclick: () => { abort(); ctx.goHome(); } }, '← Home'),
       h('h1', {}, 'N-Back'),
       nSelect),
-    h('section', { class: 'game' }, info, progress, prompt, sub, message, review, action, pad),
+    h('section', { class: 'game' }, info, progress, prompt, sub, message, review, actions, pad),
   );
 
   const unbind = bindKeyboard((k) => {
-    if (k === 'ok' && (phase === 'ready' || phase === 'result')) return start();
+    if (k === 'ok' && phase === 'ready') return start();
+    if (k === 'ok' && phase === 'result') return playLevel(canGoNext() ? runN + 1 : runN);
     onKey(k);
   });
   const onHide = () => {
@@ -62,6 +67,16 @@ export function mount(root, ctx) {
   // Is an answer due right now?
   const turns = () => TOTAL + runN;
   const answerOpen = () => phase === 'running' && current >= runN && answers[current - runN] == null;
+
+  const canGoNext = () => runN + 1 <= prog.unlocked && runN + 1 <= MAX_N;
+
+  function playLevel(v) {
+    n = Math.max(0, Math.min(v, prog.unlocked));
+    prog.n = n;
+    ctx.persist();
+    phase = 'ready';
+    start();
+  }
 
   function setN(v) {
     n = Math.max(0, Math.min(v, prog.unlocked));
@@ -126,8 +141,14 @@ export function mount(root, ctx) {
     pad.setDisabled(!open);
     pad.classList.toggle('live', open);
     pad.hidden = phase === 'ready' || phase === 'result';
-    action.hidden = !(phase === 'ready' || phase === 'result');
-    action.textContent = phase === 'result' ? 'Play again ▶' : '▶ Start';
+    action.hidden = phase !== 'ready';
+    action.textContent = '▶ Start';
+    repeatBtn.hidden = phase !== 'result';
+    repeatBtn.textContent = `↻ Repeat ${runN}-back`;
+    nextBtn.hidden = phase !== 'result' || !canGoNext();
+    nextBtn.textContent = `Next level: ${runN + 1}-back ▶`;
+    repeatBtn.classList.toggle('primary', !canGoNext());
+    repeatBtn.classList.toggle('secondary', canGoNext());
     renderPrompt();
     renderProgress();
     renderSelect();
@@ -199,9 +220,8 @@ export function mount(root, ctx) {
     prog.best[runN] = Math.max(prog.best[runN] ?? 0, pct);
     if (pct >= PASS_PERCENT && runN >= prog.unlocked && runN < MAX_N) {
       prog.unlocked = runN + 1;
-      n = runN + 1;
-      prog.n = n;
-      message.textContent = `${correct}/${scored} (${pct}%). Level up! ${n}-back unlocked.`;
+      prog.n = runN + 1; // next visit starts at the new level
+      message.textContent = `${correct}/${scored} (${pct}%). Level up! ${runN + 1}-back unlocked.`;
       message.className = 'message levelup';
     } else {
       message.textContent = `${correct}/${scored} correct (${pct}%).` + (pct >= PASS_PERCENT ? ' Nice!' : ` ${PASS_PERCENT}% to pass.`);
