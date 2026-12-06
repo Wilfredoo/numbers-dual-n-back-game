@@ -2,6 +2,7 @@
 // you get exactly one answer: the digit you heard N steps earlier. After the 20th digit,
 // N beeps give turns for the last answers, so all 20 digits are scored.
 // The keypad only unlocks while an answer is due, and locks again after one press.
+// 0-back (type the digit you just heard) is there for learning numbers in a new language.
 // Score 80%+ to unlock N + 1.
 import { h, keypad, bindKeyboard, wait, randomDigits } from '../ui.js';
 import { speak, unlock, stop, beep } from '../speech.js';
@@ -16,7 +17,7 @@ const plural = (n) => `${n} step${n > 1 ? 's' : ''}`;
 
 export function mount(root, ctx) {
   const prog = ctx.state.nback;
-  let n = Math.min(prog.n, prog.unlocked);
+  let n = Math.max(0, Math.min(prog.n, prog.unlocked));
   let runN = n; // N of the round in progress / just finished
   let phase = 'ready'; // ready | countdown | running | result
   let count = 0; // countdown value
@@ -61,15 +62,15 @@ export function mount(root, ctx) {
   const answerOpen = () => phase === 'running' && current >= runN && answers[current - runN] == null;
 
   function setN(v) {
-    n = Math.max(1, Math.min(v, prog.unlocked));
+    n = Math.max(0, Math.min(v, prog.unlocked));
     prog.n = n;
     ctx.persist();
     toReady();
   }
 
   function renderSelect() {
-    nSelect.replaceChildren(...Array.from({ length: prog.unlocked }, (_, i) =>
-      h('option', { value: i + 1, selected: i + 1 === n }, `${i + 1}-back`)));
+    nSelect.replaceChildren(...Array.from({ length: prog.unlocked + 1 }, (_, i) =>
+      h('option', { value: i, selected: i === n }, `${i}-back`)));
     nSelect.disabled = phase === 'running' || phase === 'countdown';
   }
 
@@ -94,7 +95,7 @@ export function mount(root, ctx) {
     if (phase === 'countdown') {
       prompt.textContent = String(count);
       prompt.classList.add('count');
-      sub.textContent = runN === 1 ? 'Remember the first digit…' : `Remember the first ${runN} digits…`;
+      sub.textContent = runN === 0 ? 'Get ready…' : runN === 1 ? 'Remember the first digit…' : `Remember the first ${runN} digits…`;
     } else if (phase === 'running') {
       const pos = current < TOTAL ? `Digit ${current + 1} of ${TOTAL}` : `Beep ${current - TOTAL + 1} of ${runN}`;
       if (current < runN) {
@@ -104,7 +105,7 @@ export function mount(root, ctx) {
       } else if (answerOpen()) {
         prompt.textContent = 'Type now';
         prompt.classList.add('go');
-        sub.textContent = `${pos} · the digit from ${plural(runN)} back`;
+        sub.textContent = runN === 0 ? `${pos} · the digit you just heard` : `${pos} · the digit from ${plural(runN)} back`;
       } else {
         prompt.textContent = '✓ Got it';
         prompt.classList.add('done');
@@ -136,7 +137,9 @@ export function mount(root, ctx) {
     answers = [];
     review.replaceChildren();
     message.className = 'message';
-    message.textContent = msg || (runN === 1
+    message.textContent = msg || (runN === 0
+      ? `You'll hear ${TOTAL} digits. Type each one as soon as you hear it. Good for learning the numbers in a new language.`
+      : runN === 1
       ? `You'll hear ${TOTAL} digits. From the 2nd digit on, each time a new digit plays, type the one just before it. After the last digit, a beep is your turn to type it.`
       : `You'll hear ${TOTAL} digits. From digit ${runN + 1} on, each time a new digit plays, type the one from ${plural(runN)} back. After the last digit, ${runN} beeps give you turns for the final ${runN}.`);
     render();

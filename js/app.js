@@ -1,6 +1,7 @@
 import { h } from './ui.js';
 import * as store from './storage.js';
-import { LANGS, speak, unlock, supported, hasVoice } from './speech.js';
+import { LANGS, speak, unlock, supported, voiceStatus } from './speech.js';
+import { wait } from './ui.js';
 import * as digits from './games/digits.js';
 import * as nback from './games/nback.js';
 
@@ -100,8 +101,14 @@ function renderHome() {
 
   const langNote = h('p', { class: 'note' });
   const updateLangNote = () => {
+    const name = LANGS[state.lang].label;
+    const st = voiceStatus(state.lang);
+    let langName = (tag) => tag;
+    try { const dn = new Intl.DisplayNames(['en'], { type: 'language' }); langName = (tag) => dn.of(tag.split('-')[0]); } catch {}
     langNote.textContent = !supported ? 'This browser can’t speak. Try Safari or Chrome.'
-      : hasVoice(state.lang) ? '' : `No ${LANGS[state.lang].label} voice found on this device. Add one in your device's speech/accessibility settings.`;
+      : st.kind === 'approx' ? `This device has no ${name} voice, so a ${langName(st.via)} voice reads the ${name} number words. Pronunciation is approximate.`
+      : st.kind === 'none' ? `No ${name} voice on this device. You can add one in your device's Settings → Accessibility → Spoken Content → Voices.`
+      : '';
   };
 
   const langButtons = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Voice language' },
@@ -113,7 +120,8 @@ function renderHome() {
           const on = b.dataset.lang === code; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
         });
         updateLangNote();
-        unlock(); speak(l.test, code);
+        unlock();
+        (async () => { for (const d of ['1', '2', '3']) { await speak(d, code); await wait(150); } })();
       },
       'data-lang': code,
     }, l.label)));

@@ -1,5 +1,6 @@
 // Digit Memorization: hear a number, then type it back.
-// Level L plays L + 2 digits. Three correct in a row unlocks the next level.
+// Level L plays L digits. You start at 5 (3 and 4 are open for warming up).
+// Three correct in a row unlocks the next level.
 import { h, keypad, bindKeyboard, wait, randomDigits } from '../ui.js';
 import { speak, unlock, stop } from '../speech.js';
 
@@ -7,11 +8,12 @@ export const MAX_LEVEL = 30;
 export const STREAK_TO_PASS = 3;
 const GAP_MS = 350; // pause between spoken digits (fixed)
 
-export const digitsForLevel = (level) => level + 2;
+export const MIN_LEVEL = 3;
+export const digitsForLevel = (level) => level;
 
 export function mount(root, ctx) {
   const prog = ctx.state.digits;
-  let level = Math.min(prog.level, prog.unlocked);
+  let level = Math.max(MIN_LEVEL, Math.min(prog.level, prog.unlocked));
   let streak = 0;
   let phase = 'ready'; // ready | listening | input | result
   let number = [];
@@ -40,7 +42,7 @@ export function mount(root, ctx) {
   });
 
   function setLevel(l) {
-    level = Math.max(1, Math.min(l, prog.unlocked));
+    level = Math.max(MIN_LEVEL, Math.min(l, prog.unlocked));
     prog.level = level;
     ctx.persist();
     streak = 0;
@@ -49,8 +51,8 @@ export function mount(root, ctx) {
 
   function renderLevelSelect() {
     levelSelect.replaceChildren(
-      ...Array.from({ length: prog.unlocked }, (_, i) =>
-        h('option', { value: i + 1, selected: i + 1 === level }, `Level ${i + 1}`)),
+      ...Array.from({ length: prog.unlocked - MIN_LEVEL + 1 }, (_, i) => i + MIN_LEVEL).map((l) =>
+        h('option', { value: l, selected: l === level }, `Level ${l}`)),
     );
   }
 
