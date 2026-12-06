@@ -16,7 +16,7 @@ const COUNTDOWN = 3;
 const plural = (n) => `${n} step${n > 1 ? 's' : ''}`;
 
 export function mount(root, ctx) {
-  const prog = ctx.state.nback;
+  const prog = ctx.progress.nback;
   let n = Math.max(0, Math.min(prog.n, prog.unlocked));
   let runN = n; // N of the round in progress / just finished
   let phase = 'ready'; // ready | countdown | running | result
@@ -118,7 +118,7 @@ export function mount(root, ctx) {
 
   function render() {
     const best = prog.best[n];
-    info.textContent = `${TOTAL} digits · one every ${INTERVAL_MS / 1000}s` + (best != null ? ` · best ${best}%` : '');
+    info.textContent = `${ctx.langLabel} · ${TOTAL} digits · one every ${INTERVAL_MS / 1000}s` + (best != null ? ` · best ${best}%` : '');
     const open = answerOpen();
     pad.setDisabled(!open);
     pad.classList.toggle('live', open);
@@ -167,7 +167,7 @@ export function mount(root, ctx) {
       if (!alive || phase !== 'running') return;
       if (k >= turns()) return finish();
       current = k;
-      if (k < TOTAL) speak(seq[k], ctx.state.lang, { maxMs: INTERVAL_MS, interrupt: true });
+      if (k < TOTAL) speak(seq[k], ctx.lang, { maxMs: INTERVAL_MS, interrupt: true });
       else beep();
       render();
       // schedule against the start time so the pace doesn't drift

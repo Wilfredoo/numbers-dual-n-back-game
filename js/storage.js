@@ -1,14 +1,13 @@
-// Progress lives on this device only (no accounts). Bump KEY's version if the shape changes.
+// Progress lives on this device only (no accounts). Each language has its own levels.
 const KEY = 'numbers.v1';
+const SCHEMA = 3; // 2: Digit Memory level = number of digits. 3: progress per language.
 
-const SCHEMA = 2; // 2: Digit Memory level = number of digits (was digits - 2)
-
-const DEFAULTS = {
-  schema: SCHEMA,
-  lang: 'en',
+const GAME_DEFAULTS = {
   digits: { level: 5, unlocked: 5, played: 0, correct: 0 }, // levels 3 and 4 are always open too
-  nback: { n: 1, unlocked: 1, best: {} }, // best: { [n]: bestPercent }
+  nback: { n: 1, unlocked: 1, best: {} }, // best: { [n]: bestPercent }; 0-back is always open
 };
+
+const DEFAULTS = { schema: SCHEMA, lang: 'en', progress: {} };
 
 function merge(base, saved) {
   const out = { ...base };
@@ -19,19 +18,31 @@ function merge(base, saved) {
   return out;
 }
 
+function migrate(saved) {
+  if (!saved || saved.schema >= SCHEMA) return saved;
+  if (!saved.schema && saved.digits) {
+    // Schema 1 counted Digit Memory levels from 1 (= 3 digits).
+    saved.digits.level = Math.max(3, (saved.digits.level || 1) + 2);
+    saved.digits.unlocked = Math.max(5, (saved.digits.unlocked || 1) + 2);
+  }
+  // Before schema 3 there was one shared progress; it was earned in English.
+  const progress = {};
+  if (saved.digits || saved.nback) progress.en = { digits: saved.digits || {}, nback: saved.nback || {} };
+  return { schema: SCHEMA, lang: saved.lang || 'en', progress };
+}
+
 export function load() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved && !saved.schema && saved.digits) {
-      // Old saves counted Digit Memory levels from 1 (= 3 digits).
-      saved.digits.level = Math.max(3, (saved.digits.level || 1) + 2);
-      saved.digits.unlocked = Math.max(5, (saved.digits.unlocked || 1) + 2);
-      saved.schema = SCHEMA;
-    }
-    return merge(DEFAULTS, saved);
+    return merge(DEFAULTS, migrate(JSON.parse(localStorage.getItem(KEY))));
   } catch {
     return structuredClone(DEFAULTS);
   }
+}
+
+// This language's progress, created on first use.
+export function progressFor(state, lang) {
+  state.progress[lang] = merge(GAME_DEFAULTS, state.progress[lang] || {});
+  return state.progress[lang];
 }
 
 export function save(state) {

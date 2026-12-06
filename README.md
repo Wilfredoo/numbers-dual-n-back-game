@@ -1,4 +1,4 @@
-# Numbers
+# Orca Memory
 
 Listening memory games for numbers. A static, offline-capable web app (PWA): no accounts,
 no server, no build step. Progress is stored on the device.
@@ -32,5 +32,5 @@ js/speech.js       text-to-speech helpers
 js/storage.js      local progress
 js/ui.js           DOM helper + on-screen keypad
 js/games/*.js      one module per game: export mount(root, ctx) -> cleanup
-icons/             app icons
+icons/             app icons (orca)
 ```

@@ -15,14 +15,17 @@ const isStandalone = () => window.matchMedia('(display-mode: standalone)').match
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 function installSteps() {
-  const ua = navigator.userAgent;
+  // Browsers on iPad often pretend to be Safari, so cover them all instead of guessing.
   const share = h('span', { class: 'share-glyph', 'aria-label': 'Share icon' }, '⇧');
-  if (isIOS && /FxiOS/.test(ua)) return [['Tap ', share, ' Share, the first icon at the ', h('b', {}, 'left end of the address bar'), '.'],
-    ['Choose ', h('b', {}, 'Add to Home Screen'), '. (Not there? Try the ', h('b', {}, '⋯'), ' menu.)'], ['Tap ', h('b', {}, 'Add'), '.']];
-  if (isIOS && /CriOS|EdgiOS/.test(ua)) return [['Tap ', share, ' Share in the ', h('b', {}, 'address bar'), '.'],
-    ['Choose ', h('b', {}, 'Add to Home Screen'), '.'], ['Tap ', h('b', {}, 'Add'), '.']];
-  if (isIOS) return [['Tap ', share, ' Share (', h('b', {}, 'top right'), ' on iPad, bottom on iPhone; it may be inside the ', h('b', {}, '⋯'), ' menu).'],
-    ['Scroll down and choose ', h('b', {}, 'Add to Home Screen'), '.'], ['Tap ', h('b', {}, 'Add'), '.']];
+  if (isIOS) return [
+    ['Tap your browser’s ', share, ' ', h('b', {}, 'Share'), ' button:',
+      h('ul', {},
+        h('li', {}, h('b', {}, 'Firefox:'), ' left end of the address bar'),
+        h('li', {}, h('b', {}, 'Safari:'), ' top right (or inside the ⋯ menu)'),
+        h('li', {}, h('b', {}, 'Chrome:'), ' right end of the address bar'))],
+    ['Scroll down and choose ', h('b', {}, 'Add to Home Screen'), '.'],
+    ['Tap ', h('b', {}, 'Add'), '. Then open Orca Memory from its icon. It works without internet.'],
+  ];
   return [['Open the browser menu (', h('b', {}, '⋮'), ' or ', h('b', {}, '⋯'), ').'],
     ['Choose ', h('b', {}, 'Install app'), ' or ', h('b', {}, 'Add to Home screen'), '.']];
 }
@@ -30,14 +33,11 @@ function installSteps() {
 function showInstallSheet() {
   const close = () => overlay.remove();
   const overlay = h('div', { class: 'overlay', onclick: (e) => { if (e.target === overlay) close(); } },
-    h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Install Numbers' },
-      h('img', { class: 'sheet-icon', src: 'icons/icon-192.png', alt: '' }),
-      h('h2', {}, 'Put Numbers on your Home Screen'),
-      h('p', { class: 'note' }, 'It opens full-screen like an app and works without internet.'),
+    h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Play Orca Memory offline' },
+      h('img', { class: 'sheet-icon', src: 'icons/orca-192.png', alt: '' }),
+      h('h2', {}, 'Play it offline'),
+      h('p', { class: 'note' }, 'Put Orca Memory on your Home Screen. It opens full-screen like an app and works without internet.'),
       h('ol', { class: 'steps' }, installSteps().map((parts) => h('li', {}, parts))),
-      navigator.share && isIOS ? h('button', { class: 'btn', type: 'button', onclick: () => {
-        navigator.share({ title: 'Numbers', url: location.origin + location.pathname }).catch(() => {});
-      } }, 'Open the share menu') : null,
       h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Close')));
   document.body.append(overlay);
 }
@@ -55,11 +55,13 @@ const state = store.load();
 const persist = () => store.save(state);
 let cleanup = null;
 
+const progress = () => store.progressFor(state, state.lang); // levels for the current language
+
 const GAMES = {
   digits: { mod: digits, title: 'Digit Memory', blurb: 'Hear a number, then type it back. It gets longer as you level up.',
-    status: () => `Level ${state.digits.unlocked} · ${digits.digitsForLevel(state.digits.unlocked)} digits` },
+    status: () => `Level ${progress().digits.unlocked} · ${digits.digitsForLevel(progress().digits.unlocked)} digits` },
   nback: { mod: nback, title: 'N-Back', blurb: 'Hear 20 digits. While each one plays, type the digit from N steps earlier.',
-    status: () => `${state.nback.unlocked}-back unlocked` },
+    status: () => `${progress().nback.unlocked}-back unlocked` },
 };
 
 // True once the service worker has cached the app.
@@ -90,7 +92,10 @@ function route() {
   if (game) {
     const view = h('div', { class: 'view' });
     app.append(view);
-    cleanup = game.mod.mount(view, { state, persist, goHome: () => { location.hash = ''; } });
+    cleanup = game.mod.mount(view, {
+      lang: state.lang, langLabel: LANGS[state.lang].label, progress: progress(), persist,
+      goHome: () => { location.hash = ''; },
+    });
   } else {
     renderHome();
   }
@@ -116,11 +121,8 @@ function renderHome() {
       class: code === state.lang ? 'chip on' : 'chip', type: 'button', role: 'radio', 'aria-checked': String(code === state.lang),
       onclick: () => {
         state.lang = code; persist();
-        langButtons.querySelectorAll('.chip').forEach((b) => {
-          const on = b.dataset.lang === code; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
-        });
-        updateLangNote();
         unlock();
+        route(); // redraw: each language has its own levels
         (async () => { for (const d of ['1', '2', '3']) { await speak(d, code); await wait(150); } })();
       },
       'data-lang': code,
@@ -134,9 +136,9 @@ function renderHome() {
   app.append(
     h('div', { class: 'view home' },
       h('header', { class: 'hero' },
-        h('img', { class: 'logo', src: 'icons/icon-192.png', alt: '' }),
-        h('h1', {}, 'Numbers'), h('p', {}, 'Listen. Remember. Type.'),
-        isStandalone() ? null : h('button', { class: 'btn primary install-btn', type: 'button', onclick: onInstallClick }, '＋ Add to Home Screen')),
+        h('img', { class: 'logo', src: 'icons/orca-192.png', alt: '' }),
+        h('h1', {}, 'Orca Memory'), h('p', {}, 'Listen. Remember. Type.'),
+        isStandalone() ? null : h('button', { class: 'btn primary install-btn', type: 'button', onclick: onInstallClick }, '⬇ Play it offline')),
       h('div', { class: 'cards' },
         Object.entries(GAMES).map(([id, g]) => h('a', { class: 'card', href: `#/${id}` },
           h('h2', {}, g.title), h('p', {}, g.blurb), h('span', { class: 'status' }, g.status())))),

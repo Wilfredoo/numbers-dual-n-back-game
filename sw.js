@@ -1,6 +1,6 @@
 // Offline support: cache the whole app on first visit, serve it from the cache after.
 // Bump VERSION whenever any file changes so installed apps pick up the update.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `numbers-${VERSION}`;
 const ASSETS = [
   './',
@@ -13,11 +13,12 @@ const ASSETS = [
   'js/speech.js',
   'js/games/digits.js',
   'js/games/nback.js',
-  'icons/favicon.png',
-  'icons/apple-touch-icon.png',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/icon-maskable-512.png',
+  'apple-touch-icon.png',
+  'icons/orca-64.png',
+  'icons/orca-180.png',
+  'icons/orca-192.png',
+  'icons/orca-512.png',
+  'icons/orca-maskable-512.png',
 ];
 
 self.addEventListener('install', (e) => {

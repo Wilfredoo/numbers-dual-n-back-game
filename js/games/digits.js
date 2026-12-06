@@ -12,7 +12,7 @@ export const MIN_LEVEL = 3;
 export const digitsForLevel = (level) => level;
 
 export function mount(root, ctx) {
-  const prog = ctx.state.digits;
+  const prog = ctx.progress.digits;
   let level = Math.max(MIN_LEVEL, Math.min(prog.level, prog.unlocked));
   let streak = 0;
   let phase = 'ready'; // ready | listening | input | result
@@ -59,7 +59,7 @@ export function mount(root, ctx) {
   function render() {
     // During the result, keep the length of the number just played (a level-up adds a slot only after Next).
     const n = phase === 'result' ? number.length : digitsForLevel(level);
-    info.textContent = `${n} digits`;
+    info.textContent = `${ctx.langLabel} · ${n} digits`;
     dots.replaceChildren(...Array.from({ length: STREAK_TO_PASS }, (_, i) =>
       h('span', { class: i < streak ? 'dot on' : 'dot' })));
     slots.replaceChildren(...Array.from({ length: n }, (_, i) => {
@@ -99,7 +99,7 @@ export function mount(root, ctx) {
     await wait(500);
     for (const d of number) {
       if (!alive || phase !== 'listening') return;
-      await speak(d, ctx.state.lang);
+      await speak(d, ctx.lang);
       await wait(GAP_MS);
     }
     if (!alive) return;
