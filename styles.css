@@ -122,6 +122,7 @@ a { color: inherit; text-decoration: none; }
 .nback-prompt.listen { color: var(--muted); }
 .nback-prompt.go { color: #1b1300; background: var(--accent); border-radius: 16px; padding: 0 28px; animation: pop .18s ease-out; }
 .nback-prompt.done { color: var(--good); }
+.nback-prompt.wrong { color: #fff; background: var(--bad); border-radius: 16px; padding: 0 28px; animation: pop .18s ease-out; }
 .nback-sub { min-height: 1.4em; color: var(--muted); margin-top: -8px; }
 .keypad.live { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 22px; }
 .keypad.live .key { background: var(--panel-2); }

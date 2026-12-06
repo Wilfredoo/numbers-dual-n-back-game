@@ -5,12 +5,13 @@
 // 0-back (type the digit you just heard) is there for learning numbers in a new language.
 // Score 80%+ to unlock N + 1.
 import { h, keypad, bindKeyboard, wait, randomDigits } from '../ui.js';
-import { speak, unlock, stop, beep } from '../speech.js';
+import { speak, unlock, stop, beep, LANGS } from '../speech.js';
 
 export const TOTAL = 20;
 export const INTERVAL_MS = 2500; // fixed pace: one digit every 2.5 s
 export const PASS_PERCENT = 80;
 export const MAX_N = 9;
+const OKAY_CHANCE = 0.25; // how often a wrong answer gets "You okay?" instead of WTF
 const COUNTDOWN = 3;
 
 const plural = (n) => `${n} step${n > 1 ? 's' : ''}`;
@@ -23,13 +24,14 @@ export function mount(root, ctx) {
   let count = 0; // countdown value
   let seq = [];
   let answers = []; // answers[i] = what you typed for heard digit i (typed during turn i + runN)
+  let reactions = []; // reactions[i] = 'good' | 'wtf' | 'okay', picked once when you answer
   let current = -1; // turn index: 0 .. TOTAL + runN - 1
   let timer = null;
   let alive = true;
 
   const nSelect = h('select', { class: 'level-select', 'aria-label': 'N', onchange: (e) => setN(+e.target.value) });
   const info = h('div', { class: 'info' });
-  const prompt = h('div', { class: 'nback-prompt' });
+  const prompt = h('div', { class: 'nback-prompt', dir: 'auto' });
   const sub = h('div', { class: 'nback-sub' });
   const progress = h('div', { class: 'progress' });
   const message = h('div', { class: 'message', 'aria-live': 'polite' });
@@ -107,8 +109,9 @@ export function mount(root, ctx) {
         prompt.classList.add('go');
         sub.textContent = runN === 0 ? `${pos} · the digit you just heard` : `${pos} · the digit from ${plural(runN)} back`;
       } else {
-        prompt.textContent = '✓ Got it';
-        prompt.classList.add('done');
+        const r = reactions[current - runN];
+        prompt.textContent = r === 'good' ? '✓ Got it' : r === 'okay' ? (LANGS[ctx.lang]?.okay || 'You okay?') : 'WTF';
+        prompt.classList.add(r === 'good' ? 'done' : 'wrong');
         sub.textContent = current + 1 < turns() ? `${pos} · wait for the next ${current + 1 < TOTAL ? 'digit' : 'beep'}` : pos;
       }
     } else {
@@ -150,6 +153,7 @@ export function mount(root, ctx) {
     unlock();
     seq = randomDigits(TOTAL);
     answers = Array(TOTAL).fill(null);
+    reactions = [];
     current = -1;
     runN = n;
     review.replaceChildren();
@@ -179,7 +183,9 @@ export function mount(root, ctx) {
   function onKey(k) {
     if (!/^[0-9]$/.test(k) || !answerOpen()) return;
     pad.flash(k);
-    answers[current - runN] = k;
+    const i = current - runN;
+    answers[i] = k;
+    reactions[i] = k === seq[i] ? 'good' : Math.random() < OKAY_CHANCE ? 'okay' : 'wtf';
     render();
   }
 
