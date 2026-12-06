@@ -5,6 +5,51 @@ import * as digits from './games/digits.js';
 import * as nback from './games/nback.js';
 
 const app = document.getElementById('app');
+
+// Install support. Chrome/Edge/Android hand us a real install prompt; iOS doesn't, so we guide instead.
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+window.addEventListener('appinstalled', () => { installPrompt = null; document.querySelector('.install-btn')?.remove(); });
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function installSteps() {
+  const ua = navigator.userAgent;
+  const share = h('span', { class: 'share-glyph', 'aria-label': 'Share icon' }, '⇧');
+  if (isIOS && /FxiOS/.test(ua)) return [['Tap ', share, ' Share, the first icon at the ', h('b', {}, 'left end of the address bar'), '.'],
+    ['Choose ', h('b', {}, 'Add to Home Screen'), '. (Not there? Try the ', h('b', {}, '⋯'), ' menu.)'], ['Tap ', h('b', {}, 'Add'), '.']];
+  if (isIOS && /CriOS|EdgiOS/.test(ua)) return [['Tap ', share, ' Share in the ', h('b', {}, 'address bar'), '.'],
+    ['Choose ', h('b', {}, 'Add to Home Screen'), '.'], ['Tap ', h('b', {}, 'Add'), '.']];
+  if (isIOS) return [['Tap ', share, ' Share (', h('b', {}, 'top right'), ' on iPad, bottom on iPhone; it may be inside the ', h('b', {}, '⋯'), ' menu).'],
+    ['Scroll down and choose ', h('b', {}, 'Add to Home Screen'), '.'], ['Tap ', h('b', {}, 'Add'), '.']];
+  return [['Open the browser menu (', h('b', {}, '⋮'), ' or ', h('b', {}, '⋯'), ').'],
+    ['Choose ', h('b', {}, 'Install app'), ' or ', h('b', {}, 'Add to Home screen'), '.']];
+}
+
+function showInstallSheet() {
+  const close = () => overlay.remove();
+  const overlay = h('div', { class: 'overlay', onclick: (e) => { if (e.target === overlay) close(); } },
+    h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Install Numbers' },
+      h('img', { class: 'sheet-icon', src: 'icons/icon-192.png', alt: '' }),
+      h('h2', {}, 'Put Numbers on your Home Screen'),
+      h('p', { class: 'note' }, 'It opens full-screen like an app and works without internet.'),
+      h('ol', { class: 'steps' }, installSteps().map((parts) => h('li', {}, parts))),
+      navigator.share && isIOS ? h('button', { class: 'btn', type: 'button', onclick: () => {
+        navigator.share({ title: 'Numbers', url: location.origin + location.pathname }).catch(() => {});
+      } }, 'Open the share menu') : null,
+      h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Close')));
+  document.body.append(overlay);
+}
+
+async function onInstallClick() {
+  if (installPrompt) {
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => {});
+    installPrompt = null;
+    return;
+  }
+  showInstallSheet();
+}
 const state = store.load();
 const persist = () => store.save(state);
 let cleanup = null;
@@ -52,8 +97,6 @@ function route() {
 }
 
 function renderHome() {
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
   const langNote = h('p', { class: 'note' });
   const updateLangNote = () => {
@@ -82,7 +125,10 @@ function renderHome() {
 
   app.append(
     h('div', { class: 'view home' },
-      h('header', { class: 'hero' }, h('h1', {}, 'Numbers'), h('p', {}, 'Listen. Remember. Type.')),
+      h('header', { class: 'hero' },
+        h('img', { class: 'logo', src: 'icons/icon-192.png', alt: '' }),
+        h('h1', {}, 'Numbers'), h('p', {}, 'Listen. Remember. Type.'),
+        isStandalone() ? null : h('button', { class: 'btn primary install-btn', type: 'button', onclick: onInstallClick }, '＋ Add to Home Screen')),
       h('div', { class: 'cards' },
         Object.entries(GAMES).map(([id, g]) => h('a', { class: 'card', href: `#/${id}` },
           h('h2', {}, g.title), h('p', {}, g.blurb), h('span', { class: 'status' }, g.status())))),
@@ -90,9 +136,6 @@ function renderHome() {
         h('h3', {}, 'Voice'), langButtons, langNote,
         h('p', { class: 'note' }, 'Progress is saved on this device.'),
         offlineNote,
-        !standalone ? h('p', { class: 'note install' }, isIOS
-          ? 'To use it offline: tap Share, then “Add to Home Screen”, and open it from the new icon.'
-          : 'To use it offline: open the browser menu and choose “Install app” or “Add to Home screen”.') : null,
         h('button', { class: 'btn ghost small', type: 'button', onclick: () => {
           if (confirm('Reset all progress on this device?')) { Object.assign(state, store.reset()); route(); }
         } }, 'Reset progress')),

@@ -1,6 +1,6 @@
 // Offline support: cache the whole app on first visit, serve it from the cache after.
 // Bump VERSION whenever any file changes so installed apps pick up the update.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `numbers-${VERSION}`;
 const ASSETS = [
   './',
@@ -14,6 +14,7 @@ const ASSETS = [
   'js/games/digits.js',
   'js/games/nback.js',
   'icons/favicon.png',
+  'icons/favicon.svg',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
   'icons/icon-512.png',

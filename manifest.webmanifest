@@ -2,6 +2,7 @@
   "name": "Numbers",
   "short_name": "Numbers",
   "description": "Listen to numbers, remember them, type them back.",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -30,6 +30,17 @@ a { color: inherit; text-decoration: none; }
 /* Home */
 .hero { text-align: center; padding: 28px 0 18px; }
 .hero h1 { font-size: 44px; margin: 0; letter-spacing: -0.5px; }
+.logo { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.35); margin-bottom: 12px; }
+.install-btn { margin-top: 16px; font-size: 17px; padding: 12px 22px; }
+.overlay { position: fixed; inset: 0; background: rgba(5, 7, 15, .7); display: grid; place-items: center; padding: 20px; z-index: 10; animation: fade .15s; }
+.sheet { background: var(--panel); border-radius: 24px; padding: 28px 26px 18px; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.sheet h2 { margin: 6px 0 4px; font-size: 22px; }
+.sheet-icon { width: 72px; height: 72px; border-radius: 18px; }
+.sheet .btn { display: block; width: 100%; margin-top: 10px; }
+.steps { text-align: left; margin: 16px 0 8px; padding-left: 1.4em; line-height: 1.6; }
+.steps li { margin-bottom: 8px; }
+.share-glyph { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border: 1.5px solid var(--accent); color: var(--accent); border-radius: 6px; font-weight: 700; margin: 0 2px; }
+@keyframes fade { from { opacity: 0; } }
 .hero p { margin: 4px 0 0; color: var(--muted); }
 .cards { display: grid; gap: 14px; }
 .card { display: block; background: var(--panel); border-radius: var(--radius); padding: 20px 22px; border: 2px solid transparent; transition: border-color .15s; }
