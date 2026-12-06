@@ -137,7 +137,7 @@ function renderHome() {
     h('div', { class: 'view home' },
       h('header', { class: 'hero' },
         h('img', { class: 'logo', src: 'icons/orca-192.png', alt: '' }),
-        h('h1', {}, 'Orca Memory'), h('p', {}, 'Listen. Remember. Type.'),
+        h('h1', {}, 'Orca Memory'),
         isStandalone() ? null : h('button', { class: 'btn primary install-btn', type: 'button', onclick: onInstallClick }, '⬇ Play it offline')),
       h('div', { class: 'cards' },
         Object.entries(GAMES).map(([id, g]) => h('a', { class: 'card', href: `#/${id}` },

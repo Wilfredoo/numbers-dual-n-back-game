@@ -1,6 +1,6 @@
 // Offline support: cache the whole app on first visit, serve it from the cache after.
 // Bump VERSION whenever any file changes so installed apps pick up the update.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = `numbers-${VERSION}`;
 const ASSETS = [
   './',
