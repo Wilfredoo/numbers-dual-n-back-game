@@ -33,9 +33,13 @@ export function voiceFor(lang) {
 export function hasVoice(lang) { return voices.length === 0 || !!voiceFor(lang); }
 
 // Speak text; resolves when finished (or after a safety timeout, since some browsers skip `end`).
-export function speak(text, lang, { maxMs = 3000 } = {}) {
+let everStarted = false;
+let blockedReported = false;
+
+export function speak(text, lang, { maxMs = 3000, interrupt = false } = {}) {
   return new Promise((resolve) => {
     if (!synth) return resolve();
+    if (interrupt) synth.cancel();
     const u = new SpeechSynthesisUtterance(String(text));
     u.lang = LANGS[lang].tag;
     const v = voiceFor(lang);
@@ -43,9 +47,17 @@ export function speak(text, lang, { maxMs = 3000 } = {}) {
     u.rate = 1;
     let done = false;
     const finish = () => { if (!done) { done = true; resolve(); } };
+    u.onstart = () => { everStarted = true; };
     u.onend = finish;
     u.onerror = finish;
     setTimeout(finish, maxMs);
+    // Some browsers (e.g. Brave with strict shields) accept speech but never play it.
+    setTimeout(() => {
+      if (!everStarted && !blockedReported) {
+        blockedReported = true;
+        window.dispatchEvent(new Event('speech-blocked'));
+      }
+    }, 2000);
     synth.speak(u);
   });
 }

@@ -55,7 +55,8 @@ export function mount(root, ctx) {
   }
 
   function render() {
-    const n = digitsForLevel(level);
+    // During the result, keep the length of the number just played (a level-up adds a slot only after Next).
+    const n = phase === 'result' ? number.length : digitsForLevel(level);
     info.textContent = `${n} digits`;
     dots.replaceChildren(...Array.from({ length: STREAK_TO_PASS }, (_, i) =>
       h('span', { class: i < streak ? 'dot on' : 'dot' })));

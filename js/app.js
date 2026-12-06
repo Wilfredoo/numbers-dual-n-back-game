@@ -16,6 +16,26 @@ const GAMES = {
     status: () => `${state.nback.unlocked}-back unlocked` },
 };
 
+// True once the service worker has cached the app.
+async function offlineReady() {
+  try {
+    if (!('serviceWorker' in navigator) || !window.caches) return false;
+    await navigator.serviceWorker.ready;
+    return (await caches.keys()).some((k) => k.startsWith('numbers-'));
+  } catch { return false; }
+}
+
+// Shown on any screen if the browser silently refuses to speak.
+window.addEventListener('speech-blocked', () => {
+  if (document.querySelector('.banner')) return;
+  const view = app.querySelector('.view');
+  if (!view) return;
+  view.prepend(h('div', { class: 'banner' },
+    h('strong', {}, 'No sound? '),
+    'This browser seems to be blocking the voice (Brave does this with Shields on). ',
+    'Turn Shields off for this site, use Safari, or add the app to your Home Screen and open it from there.'));
+});
+
 function route() {
   if (cleanup) { cleanup(); cleanup = null; }
   app.replaceChildren();
@@ -57,6 +77,9 @@ function renderHome() {
   updateLangNote();
   setTimeout(updateLangNote, 800); // voices load asynchronously on some browsers
 
+  const offlineNote = h('p', { class: 'note offline-ok' });
+  offlineReady().then((ok) => { if (ok) offlineNote.textContent = '✓ Saved on this device: works without internet.'; });
+
   app.append(
     h('div', { class: 'view home' },
       h('header', { class: 'hero' }, h('h1', {}, 'Numbers'), h('p', {}, 'Listen. Remember. Type.')),
@@ -66,7 +89,10 @@ function renderHome() {
       h('section', { class: 'settings' },
         h('h3', {}, 'Voice'), langButtons, langNote,
         h('p', { class: 'note' }, 'Progress is saved on this device.'),
-        !standalone && isIOS ? h('p', { class: 'note install' }, 'To install: tap Share, then “Add to Home Screen”. It then works offline.') : null,
+        offlineNote,
+        !standalone ? h('p', { class: 'note install' }, isIOS
+          ? 'To use it offline: tap Share, then “Add to Home Screen”, and open it from the new icon.'
+          : 'To use it offline: open the browser menu and choose “Install app” or “Add to Home screen”.') : null,
         h('button', { class: 'btn ghost small', type: 'button', onclick: () => {
           if (confirm('Reset all progress on this device?')) { Object.assign(state, store.reset()); route(); }
         } }, 'Reset progress')),
@@ -81,3 +107,6 @@ store.requestPersistence();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
+
+// Tidy the URL after the boot safety net's one automatic retry.
+if (location.search.includes('retry=1')) history.replaceState(null, '', location.pathname + location.hash);

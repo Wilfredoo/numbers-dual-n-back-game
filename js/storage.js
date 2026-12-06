@@ -4,7 +4,7 @@ const KEY = 'numbers.v1';
 const DEFAULTS = {
   lang: 'en',
   digits: { level: 1, unlocked: 1, played: 0, correct: 0 },
-  nback: { n: 2, unlocked: 2, best: {} }, // best: { [n]: bestPercent }
+  nback: { n: 1, unlocked: 1, best: {} }, // best: { [n]: bestPercent }
 };
 
 function merge(base, saved) {
