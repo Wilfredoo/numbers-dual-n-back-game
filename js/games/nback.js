@@ -1,9 +1,10 @@
-// N-Back (audio): 20 digits are read at a fixed pace. Each time a digit plays
-// (from digit N + 1 on), you get exactly one answer: the digit you heard N steps earlier.
-// The keypad only unlocks while that answer is due, and locks again after one press.
+// N-Back (audio): 20 digits are read at a fixed pace. From turn N + 1 on, each turn
+// you get exactly one answer: the digit you heard N steps earlier. After the 20th digit,
+// N beeps give turns for the last answers, so all 20 digits are scored.
+// The keypad only unlocks while an answer is due, and locks again after one press.
 // Score 80%+ to unlock N + 1.
 import { h, keypad, bindKeyboard, wait, randomDigits } from '../ui.js';
-import { speak, unlock, stop } from '../speech.js';
+import { speak, unlock, stop, beep } from '../speech.js';
 
 export const TOTAL = 20;
 export const INTERVAL_MS = 2500; // fixed pace: one digit every 2.5 s
@@ -20,8 +21,8 @@ export function mount(root, ctx) {
   let phase = 'ready'; // ready | countdown | running | result
   let count = 0; // countdown value
   let seq = [];
-  let answers = []; // answers[i] = digit typed while digit i was playing (i >= runN)
-  let current = -1;
+  let answers = []; // answers[i] = what you typed for heard digit i (typed during turn i + runN)
+  let current = -1; // turn index: 0 .. TOTAL + runN - 1
   let timer = null;
   let alive = true;
 
@@ -56,7 +57,8 @@ export function mount(root, ctx) {
   document.addEventListener('visibilitychange', onHide);
 
   // Is an answer due right now?
-  const answerOpen = () => phase === 'running' && current >= runN && answers[current] == null;
+  const turns = () => TOTAL + runN;
+  const answerOpen = () => phase === 'running' && current >= runN && answers[current - runN] == null;
 
   function setN(v) {
     n = Math.max(1, Math.min(v, prog.unlocked));
@@ -72,12 +74,15 @@ export function mount(root, ctx) {
   }
 
   function renderProgress() {
-    progress.replaceChildren(...Array.from({ length: TOTAL }, (_, i) => {
+    progress.style.gridTemplateColumns = `repeat(${turns()}, 1fr)`;
+    progress.replaceChildren(...Array.from({ length: turns() }, (_, i) => {
       let cls = 'tick';
       if (i < runN) cls += ' warmup';
+      if (i >= TOTAL) cls += ' extra';
       if (i === current && phase === 'running') cls += ' now';
       else if (i >= runN && (i < current || phase === 'result')) {
-        cls += answers[i] == null ? ' miss' : answers[i] === seq[i - runN] ? ' good' : ' bad';
+        const a = answers[i - runN];
+        cls += a == null ? ' miss' : a === seq[i - runN] ? ' good' : ' bad';
       }
       return h('span', { class: cls });
     }));
@@ -91,7 +96,7 @@ export function mount(root, ctx) {
       prompt.classList.add('count');
       sub.textContent = runN === 1 ? 'Remember the first digit…' : `Remember the first ${runN} digits…`;
     } else if (phase === 'running') {
-      const pos = `Digit ${current + 1} of ${TOTAL}`;
+      const pos = current < TOTAL ? `Digit ${current + 1} of ${TOTAL}` : `Beep ${current - TOTAL + 1} of ${runN}`;
       if (current < runN) {
         prompt.textContent = 'Listen';
         prompt.classList.add('listen');
@@ -103,8 +108,10 @@ export function mount(root, ctx) {
       } else {
         prompt.textContent = '✓ Got it';
         prompt.classList.add('done');
-        sub.textContent = `${pos} · wait for the next digit`;
+        sub.textContent = current + 1 < turns() ? `${pos} · wait for the next ${current + 1 < TOTAL ? 'digit' : 'beep'}` : pos;
       }
+    } else {
+      prompt.textContent = '';
     }
   }
 
@@ -130,8 +137,8 @@ export function mount(root, ctx) {
     review.replaceChildren();
     message.className = 'message';
     message.textContent = msg || (runN === 1
-      ? `You'll hear ${TOTAL} digits. From the 2nd digit on, each time a new digit plays, type the one just before it.`
-      : `You'll hear ${TOTAL} digits. From digit ${runN + 1} on, each time a new digit plays, type the one from ${plural(runN)} back.`);
+      ? `You'll hear ${TOTAL} digits. From the 2nd digit on, each time a new digit plays, type the one just before it. After the last digit, a beep is your turn to type it.`
+      : `You'll hear ${TOTAL} digits. From digit ${runN + 1} on, each time a new digit plays, type the one from ${plural(runN)} back. After the last digit, ${runN} beeps give you turns for the final ${runN}.`);
     render();
   }
 
@@ -155,9 +162,10 @@ export function mount(root, ctx) {
     const t0 = performance.now();
     const tick = (k) => {
       if (!alive || phase !== 'running') return;
-      if (k >= TOTAL) return finish();
+      if (k >= turns()) return finish();
       current = k;
-      speak(seq[k], ctx.state.lang, { maxMs: INTERVAL_MS, interrupt: true });
+      if (k < TOTAL) speak(seq[k], ctx.state.lang, { maxMs: INTERVAL_MS, interrupt: true });
+      else beep();
       render();
       // schedule against the start time so the pace doesn't drift
       timer = setTimeout(() => tick(k + 1), Math.max(0, t0 + (k + 1) * INTERVAL_MS - performance.now()));
@@ -168,16 +176,16 @@ export function mount(root, ctx) {
   function onKey(k) {
     if (!/^[0-9]$/.test(k) || !answerOpen()) return;
     pad.flash(k);
-    answers[current] = k;
+    answers[current - runN] = k;
     render();
   }
 
   function finish() {
     phase = 'result';
     current = -1;
-    const scored = TOTAL - runN;
+    const scored = TOTAL;
     let correct = 0;
-    for (let i = runN; i < TOTAL; i++) if (answers[i] === seq[i - runN]) correct++;
+    for (let i = 0; i < TOTAL; i++) if (answers[i] === seq[i]) correct++;
     const pct = Math.round((correct / scored) * 100);
     prog.best[runN] = Math.max(prog.best[runN] ?? 0, pct);
     if (pct >= PASS_PERCENT && runN >= prog.unlocked && runN < MAX_N) {
@@ -195,15 +203,14 @@ export function mount(root, ctx) {
     render();
   }
 
-  // What was played vs. what was typed, aligned under the digit it was typed during.
+  // What was played vs. what you typed for each digit.
   function renderReview() {
     const row = (label, cells) => h('div', { class: 'review-row' }, h('span', { class: 'review-label' }, label), ...cells);
     review.replaceChildren(
       row('Heard', seq.map((d) => h('span', { class: 'cell' }, d))),
-      row('You', seq.map((_, i) => {
-        if (i < runN) return h('span', { class: 'cell muted' }, '·');
+      row('You', seq.map((d, i) => {
         const a = answers[i];
-        const cls = a == null ? 'cell miss' : a === seq[i - runN] ? 'cell good' : 'cell bad';
+        const cls = a == null ? 'cell miss' : a === d ? 'cell good' : 'cell bad';
         return h('span', { class: cls }, a ?? '–');
       })),
     );

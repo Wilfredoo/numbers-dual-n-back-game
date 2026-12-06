@@ -64,7 +64,31 @@ export function speak(text, lang, { maxMs = 3000, interrupt = false } = {}) {
 
 // iOS only allows speech that starts inside a tap. Call this from the tap handler
 // that starts a game so later, timer-driven speech is allowed too.
+let audioCtx = null;
+
+// Short soft tone, used as the "your turn" cue when no digit is spoken.
+export function beep() {
+  try {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = 660;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.3);
+  } catch { /* no audio available */ }
+}
+
 export function unlock() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && !audioCtx) audioCtx = new AC();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  } catch { /* ignore */ }
   if (!synth) return;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(' ');
