@@ -22,8 +22,14 @@ python3 -m http.server 8000   # then open http://localhost:8000
 ## Deploy
 Netlify, publish directory `.` (see `netlify.toml`). No build command.
 
-**When you change any file, bump `VERSION` in `sw.js`** so installed apps download the update
-(it applies the next time the app is opened).
+## Releasing a new version
+Every release gets a new version number (1.12, 1.13, …). Before pushing:
+```sh
+tools/bump-version.sh 1.13
+```
+It updates `js/version.js`, `version.json`, `sw.js` (cache name), the manifest and the home-screen
+name. Installed apps notice the new `version.json`, show an "Update now" banner and download the new
+files. The name under an existing home-screen icon only changes if the app is added again.
 
 ## Layout
 ```

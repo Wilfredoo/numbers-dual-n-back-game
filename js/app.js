@@ -2,6 +2,7 @@ import { h } from './ui.js';
 import * as store from './storage.js';
 import { LANGS, stop, supported, voiceStatus } from './speech.js';
 import { numberPanel, stopListening } from './listen.js';
+import { VERSION } from './version.js';
 import * as digits from './games/digits.js';
 import * as nback from './games/nback.js';
 
@@ -180,6 +181,7 @@ function renderHome() {
       h('section', { class: 'settings' },
         numberPanel(state.lang),
         h('p', { class: 'note' }, 'Progress is saved on this device.'),
+        h('p', { class: 'note version' }, `Version ${VERSION}`),
         offlineNote,
         h('button', { class: 'btn ghost small', type: 'button', onclick: () => {
           if (confirm('Reset all progress on this device?')) { Object.assign(state, store.reset()); route(); }
@@ -188,9 +190,38 @@ function renderHome() {
   );
 }
 
+// New version check: version.json always comes from the network (the service worker skips it),
+// while the app itself runs from the offline copy. If they differ, offer the update.
+const newer = (a, b) => {
+  const [a1, a2] = a.split('.').map(Number), [b1, b2] = b.split('.').map(Number);
+  return a1 > b1 || (a1 === b1 && a2 > b2);
+};
+async function checkForUpdate() {
+  if (!navigator.onLine || location.protocol === 'file:') return;
+  try {
+    const res = await fetch('version.json', { cache: 'no-store' });
+    const latest = (await res.json()).version;
+    if (latest && newer(latest, VERSION)) showUpdateBanner(latest);
+  } catch { /* offline or no file: nothing to do */ }
+}
+function showUpdateBanner(latest) {
+  if (document.querySelector('.update-banner')) return;
+  const btn = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+    btn.disabled = true; btn.textContent = 'Updating…';
+    const reload = () => location.reload();
+    navigator.serviceWorker?.addEventListener('controllerchange', reload);
+    try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch {}
+    setTimeout(reload, 4000); // in case no new worker takes over (e.g. it already did)
+  } }, 'Update now');
+  document.body.prepend(h('div', { class: 'update-banner', role: 'status' },
+    h('span', {}, `Orca Smart ${latest} is out (you have ${VERSION}).`), btn));
+}
+
 window.addEventListener('hashchange', route);
 route();
 store.requestPersistence();
+checkForUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

@@ -1,6 +1,7 @@
 // Offline support: cache the whole app on first visit, serve it from the cache after.
-// Bump VERSION whenever any file changes so installed apps pick up the update.
-const VERSION = 'v11';
+// VERSION is set by tools/bump-version.sh. A new version means a new cache, so installed apps
+// download the new files.
+const VERSION = '1.12';
 const CACHE = `numbers-${VERSION}`;
 const ASSETS = [
   './',
@@ -9,6 +10,7 @@ const ASSETS = [
   'manifest.webmanifest',
   'js/app.js',
   'js/ui.js',
+  'js/version.js',
   'js/listen.js',
   'js/storage.js',
   'js/speech.js',
@@ -36,7 +38,9 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.endsWith('/version.json')) return; // always ask the network: it says if there's a newer version
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit;
