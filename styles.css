@@ -58,6 +58,19 @@ a { color: inherit; text-decoration: none; }
 .note { color: var(--muted); font-size: 14px; margin: 10px 0; }
 .note:empty { display: none; }
 .install { color: var(--accent); }
+.card.featured { border-color: var(--accent); }
+.card.locked { opacity: .55; }
+.card.locked .status { color: var(--muted); }
+.langs { display: grid; gap: 12px; }
+.lang-group { text-align: left; }
+.lang-group-title { font-size: 13px; color: var(--muted); margin: 0 0 6px 6px; font-weight: 600; }
+.lang-group .chips { justify-content: flex-start; }
+.btn.move-lang { justify-self: center; margin-top: 0; border: 1px solid var(--panel-2); border-radius: 99px; padding: 6px 14px; }
+.settings.top { margin: 0 0 18px; }
+.listen-slot { width: 100%; }
+.listen-slot:empty { display: none; }
+.num-tile.marked { border-color: var(--bad); }
+.num-tile.marked .num-digit { color: var(--bad); }
 .listen-panel { background: var(--panel); border-radius: var(--radius); padding: 16px; margin: 14px 0 6px; text-align: left; }
 .listen-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .listen-head .note { margin: 2px 0 0; }

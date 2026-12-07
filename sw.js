@@ -1,6 +1,6 @@
 // Offline support: cache the whole app on first visit, serve it from the cache after.
 // Bump VERSION whenever any file changes so installed apps pick up the update.
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = `numbers-${VERSION}`;
 const ASSETS = [
   './',
@@ -9,6 +9,7 @@ const ASSETS = [
   'manifest.webmanifest',
   'js/app.js',
   'js/ui.js',
+  'js/listen.js',
   'js/storage.js',
   'js/speech.js',
   'js/games/digits.js',

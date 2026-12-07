@@ -4,10 +4,13 @@ const SCHEMA = 3; // 2: Digit Memory level = number of digits. 3: progress per l
 
 const GAME_DEFAULTS = {
   digits: { level: 5, unlocked: 5, played: 0, correct: 0 }, // levels 3 and 4 are always open too
-  nback: { n: 1, unlocked: 1, best: {} }, // best: { [n]: bestPercent }; 0-back is always open
+  nback: { n: 1, unlocked: 1, best: {} }, // best: { [n]: bestPercent }; starts at 1-back
+  learn: { best: null, passed: false }, // Learn the Numbers (passing opens the other games)
 };
 
-const DEFAULTS = { schema: SCHEMA, lang: 'en', progress: {} };
+// `known`: languages whose numbers you already know (all games open right away).
+// The rest are "learning": start with Learn the Numbers.
+const DEFAULTS = { schema: SCHEMA, lang: 'en', known: ['en', 'de', 'es'], progress: {} };
 
 function merge(base, saved) {
   const out = { ...base };

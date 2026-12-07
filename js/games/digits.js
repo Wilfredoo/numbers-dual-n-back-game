@@ -3,6 +3,7 @@
 // Three correct in a row unlocks the next level.
 import { h, keypad, bindKeyboard, wait, randomDigits } from '../ui.js';
 import { speak, unlock, stop } from '../speech.js';
+import { stopListening } from '../listen.js';
 
 export const MAX_LEVEL = 30;
 export const STREAK_TO_PASS = 3;
@@ -19,6 +20,7 @@ export function mount(root, ctx) {
   let number = [];
   let typed = [];
   let alive = true;
+  let playRun = 0; // only the newest Listen may speak
 
   const levelSelect = h('select', { class: 'level-select', 'aria-label': 'Level', onchange: (e) => setLevel(+e.target.value) });
   const info = h('div', { class: 'info' });
@@ -89,7 +91,9 @@ export function mount(root, ctx) {
 
   async function onAction() {
     if (phase !== 'ready' && phase !== 'result') return;
+    stopListening(); // nothing else may talk over the number (e.g. the home screen's Play all)
     unlock();
+    const run = ++playRun;
     number = randomDigits(digitsForLevel(level));
     typed = [];
     phase = 'listening';
@@ -98,7 +102,7 @@ export function mount(root, ctx) {
     render();
     await wait(500);
     for (const d of number) {
-      if (!alive || phase !== 'listening') return;
+      if (!alive || phase !== 'listening' || run !== playRun) return;
       await speak(d, ctx.lang);
       await wait(GAP_MS);
     }
@@ -147,5 +151,5 @@ export function mount(root, ctx) {
 
   toReady();
 
-  return () => { alive = false; stop(); unbind(); };
+  return () => { alive = false; playRun++; stop(); unbind(); };
 }

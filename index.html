@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <title>Orca Memory</title>
+  <title>Orca Smart</title>
   <meta name="description" content="Listen to numbers, remember them, type them back.">
   <meta name="theme-color" content="#141826">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Orca Memory">
+  <meta name="apple-mobile-web-app-title" content="Orca Smart">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/orca-64.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/orca-180.png">
@@ -17,7 +17,7 @@
 </head>
 <body>
   <main id="app"></main>
-  <noscript>Orca Memory needs JavaScript.</noscript>
+  <noscript>Orca Smart needs JavaScript.</noscript>
   <script>
     // Safety net: if the app hasn't drawn anything after a few seconds, reload once,
     // then show a Reload button with any errors instead of a blank screen.
@@ -32,7 +32,7 @@
           location.replace(location.pathname + '?retry=1' + location.hash);
           return;
         }
-        app.innerHTML = '<div class="boot-fail"><p>Orca Memory didn’t start.</p>' +
+        app.innerHTML = '<div class="boot-fail"><p>Orca Smart didn’t start.</p>' +
           '<button class="btn primary" onclick="location.replace(location.pathname)">Reload</button>' +
           '<pre></pre></div>';
         app.querySelector('pre').textContent = errors.join('\n');

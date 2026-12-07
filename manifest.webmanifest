@@ -1,6 +1,6 @@
 {
-  "name": "Orca Memory",
-  "short_name": "Orca Memory",
+  "name": "Orca Smart",
+  "short_name": "Orca Smart",
   "description": "Listen to numbers, remember them, type them back.",
   "id": "./",
   "start_url": "./",

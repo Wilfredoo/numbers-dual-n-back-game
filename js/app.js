@@ -1,7 +1,7 @@
 import { h } from './ui.js';
 import * as store from './storage.js';
-import { LANGS, speak, unlock, stop, supported, voiceStatus, numberNames } from './speech.js';
-import { wait } from './ui.js';
+import { LANGS, stop, supported, voiceStatus } from './speech.js';
+import { numberPanel, stopListening } from './listen.js';
 import * as digits from './games/digits.js';
 import * as nback from './games/nback.js';
 
@@ -24,7 +24,7 @@ function installSteps() {
         h('li', {}, h('b', {}, 'Safari:'), ' top right (or inside the ⋯ menu)'),
         h('li', {}, h('b', {}, 'Chrome:'), ' right end of the address bar'))],
     ['Scroll down and choose ', h('b', {}, 'Add to Home Screen'), '.'],
-    ['Tap ', h('b', {}, 'Add'), '. Then open Orca Memory from its icon. It works without internet.'],
+    ['Tap ', h('b', {}, 'Add'), '. Then open Orca Smart from its icon. It works without internet.'],
   ];
   return [['Open the browser menu (', h('b', {}, '⋮'), ' or ', h('b', {}, '⋯'), ').'],
     ['Choose ', h('b', {}, 'Install app'), ' or ', h('b', {}, 'Add to Home screen'), '.']];
@@ -33,10 +33,10 @@ function installSteps() {
 function showInstallSheet() {
   const close = () => overlay.remove();
   const overlay = h('div', { class: 'overlay', onclick: (e) => { if (e.target === overlay) close(); } },
-    h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Play Orca Memory offline' },
+    h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Play Orca Smart offline' },
       h('img', { class: 'sheet-icon', src: 'icons/orca-192.png', alt: '' }),
       h('h2', {}, 'Play it offline'),
-      h('p', { class: 'note' }, 'Put Orca Memory on your Home Screen. It opens full-screen like an app and works without internet.'),
+      h('p', { class: 'note' }, 'Put Orca Smart on your Home Screen. It opens full-screen like an app and works without internet.'),
       h('ol', { class: 'steps' }, installSteps().map((parts) => h('li', {}, parts))),
       h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Close')));
   document.body.append(overlay);
@@ -57,12 +57,23 @@ let cleanup = null;
 
 const progress = () => store.progressFor(state, state.lang); // levels for the current language
 
+const isKnown = (lang) => state.known.includes(lang);
+// In a language you're learning, the other games open once Learn the Numbers is passed.
+const locked = (id) => id !== 'learn' && !isKnown(state.lang) && !progress().learn.passed;
+
 const GAMES = {
+  learn: { mod: nback, mode: 'learn', title: 'Learn the Numbers',
+    blurb: 'Hear 20 digits and type each one as you hear it. Tap any number to hear it first.',
+    status: () => progress().learn.passed ? `Passed ✓ · best ${progress().learn.best}%`
+      : progress().learn.best != null ? `Best ${progress().learn.best}% · 80% to pass` : isKnown(state.lang) ? 'Warm-up' : 'Start here' },
   digits: { mod: digits, title: 'Digit Memory', blurb: 'Hear a number, then type it back. It gets longer as you level up.',
     status: () => `Level ${progress().digits.unlocked} · ${digits.digitsForLevel(progress().digits.unlocked)} digits` },
-  nback: { mod: nback, title: 'N-Back', blurb: 'Hear 20 digits. While each one plays, type the digit from N steps earlier.',
+  nback: { mod: nback, mode: 'nback', title: 'N-Back', blurb: 'Hear 20 digits. While each one plays, type the digit from N steps earlier.',
     status: () => `${progress().nback.unlocked}-back unlocked` },
 };
+
+// Learning a language: Learn the Numbers first. Knowing it: the memory games first.
+const gameOrder = () => (isKnown(state.lang) ? ['digits', 'nback', 'learn'] : ['learn', 'digits', 'nback']);
 
 // True once the service worker has cached the app.
 async function offlineReady() {
@@ -86,7 +97,7 @@ window.addEventListener('speech-blocked', () => {
 
 function route() {
   if (cleanup) { cleanup(); cleanup = null; }
-  listenRun++; stop();
+  stopListening(); stop();
   app.replaceChildren();
   const id = location.hash.replace(/^#\/?/, '');
   const game = GAMES[id];
@@ -94,55 +105,14 @@ function route() {
     const view = h('div', { class: 'view' });
     app.append(view);
     cleanup = game.mod.mount(view, {
-      lang: state.lang, langLabel: LANGS[state.lang].label, progress: progress(), persist,
+      mode: game.mode, lang: state.lang, langLabel: LANGS[state.lang].label, progress: progress(), persist,
       goHome: () => { location.hash = ''; },
+      goTo: (gameId) => { location.hash = `#/${gameId}`; },
     });
   } else {
     renderHome();
   }
   window.scrollTo(0, 0);
-}
-
-// "Hear the numbers": tap a digit to hear it, or play 0-9 in order.
-let listenRun = 0; // bumped to cancel a playing sequence
-function numberPanel() {
-  const lang = state.lang;
-  const label = LANGS[lang].label;
-  const names = numberNames(lang);
-  const tiles = Array.from({ length: 10 }, (_, d) => h('button', {
-    class: 'num-tile', type: 'button', 'aria-label': `Hear ${d}`,
-    onclick: () => { listenRun++; setPlaying(false); unlock(); sayOne(d); },
-  }, h('span', { class: 'num-digit' }, d), h('span', { class: 'num-word', lang: LANGS[lang].tag }, names[d])));
-
-  async function sayOne(d) {
-    tiles[d].classList.add('speaking');
-    await speak(String(d), lang);
-    tiles[d].classList.remove('speaking');
-  }
-
-  const playBtn = h('button', { class: 'btn play-all', type: 'button', onclick: async () => {
-    if (playBtn.dataset.playing) { listenRun++; stop(); setPlaying(false); return; }
-    const run = ++listenRun;
-    unlock();
-    setPlaying(true);
-    for (let d = 0; d < 10; d++) {
-      if (run !== listenRun) return;
-      await sayOne(d);
-      await wait(350);
-    }
-    if (run === listenRun) setPlaying(false);
-  } });
-  function setPlaying(on) {
-    if (on) playBtn.dataset.playing = '1'; else delete playBtn.dataset.playing;
-    playBtn.textContent = on ? '■ Stop' : '▶ Play 0–9';
-  }
-  setPlaying(false);
-
-  return h('div', { class: 'listen-panel' },
-    h('div', { class: 'listen-head' },
-      h('div', {}, h('strong', {}, `Hear the numbers in ${label}`), h('div', { class: 'note' }, 'Tap a number, or play them all.')),
-      playBtn),
-    h('div', { class: 'num-grid' }, tiles));
 }
 
 function renderHome() {
@@ -159,15 +129,29 @@ function renderHome() {
       : '';
   };
 
-  const langButtons = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Voice language' },
-    Object.entries(LANGS).map(([code, l]) => h('button', {
-      class: code === state.lang ? 'chip on' : 'chip', type: 'button', role: 'radio', 'aria-checked': String(code === state.lang),
-      onclick: () => {
-        state.lang = code; persist();
-        route(); // redraw: each language has its own levels
-      },
-      'data-lang': code,
-    }, l.label)));
+  const chip = ([code, l]) => h('button', {
+    class: code === state.lang ? 'chip on' : 'chip', type: 'button', role: 'radio', 'aria-checked': String(code === state.lang),
+    onclick: () => {
+      state.lang = code; persist();
+      route(); // redraw: each language has its own levels
+    },
+    'data-lang': code,
+  }, l.label);
+  const all = Object.entries(LANGS);
+  const knownList = all.filter(([c]) => isKnown(c));
+  const learningList = all.filter(([c]) => !isKnown(c));
+  const group = (title, list) => h('div', { class: 'lang-group' },
+    h('div', { class: 'lang-group-title' }, title),
+    list.length ? h('div', { class: 'chips', role: 'radiogroup', 'aria-label': title }, list.map(chip))
+      : h('div', { class: 'note' }, 'None yet'));
+  const cur = LANGS[state.lang].label;
+  const moveBtn = h('button', { class: 'btn ghost small move-lang', type: 'button', onclick: () => {
+    state.known = isKnown(state.lang) ? state.known.filter((c) => c !== state.lang) : [...state.known, state.lang];
+    persist();
+    route();
+  } }, isKnown(state.lang) ? `I’m still learning ${cur} numbers →` : `✓ I already know ${cur} numbers`);
+  const langButtons = h('div', { class: 'langs' },
+    group('I know', knownList), group('I’m learning', learningList), moveBtn);
   updateLangNote();
   setTimeout(updateLangNote, 800); // voices load asynchronously on some browsers
 
@@ -178,13 +162,23 @@ function renderHome() {
     h('div', { class: 'view home' },
       h('header', { class: 'hero' },
         h('img', { class: 'logo', src: 'icons/orca-192.png', alt: '' }),
-        h('h1', {}, 'Orca Memory'),
+        h('h1', {}, 'Orca Smart'),
         isStandalone() ? null : h('button', { class: 'btn primary install-btn', type: 'button', onclick: onInstallClick }, '⬇ Play it offline')),
+      h('section', { class: 'settings top' },
+        h('h3', {}, 'Language'), langButtons, langNote),
       h('div', { class: 'cards' },
-        Object.entries(GAMES).map(([id, g]) => h('a', { class: 'card', href: `#/${id}` },
-          h('h2', {}, g.title), h('p', {}, g.blurb), h('span', { class: 'status' }, g.status())))),
+        gameOrder().map((id) => {
+          const g = GAMES[id];
+          if (locked(id)) {
+            return h('a', { class: 'card locked', href: '#/learn' },
+              h('h2', {}, g.title), h('p', {}, g.blurb),
+              h('span', { class: 'status' }, `🔒 Pass Learn the Numbers first`));
+          }
+          return h('a', { class: 'card' + (id === 'learn' && !isKnown(state.lang) ? ' featured' : ''), href: `#/${id}` },
+            h('h2', {}, g.title), h('p', {}, g.blurb), h('span', { class: 'status' }, g.status()));
+        })),
       h('section', { class: 'settings' },
-        h('h3', {}, 'Voice'), langButtons, langNote, numberPanel(),
+        numberPanel(state.lang),
         h('p', { class: 'note' }, 'Progress is saved on this device.'),
         offlineNote,
         h('button', { class: 'btn ghost small', type: 'button', onclick: () => {
