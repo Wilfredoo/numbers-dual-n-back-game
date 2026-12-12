@@ -173,7 +173,9 @@ export function mount(root, ctx) {
       if (answerOpen()) {
         prompt.textContent = 'Type now';
         prompt.classList.add('go');
-        sub.textContent = canExtend('') && String(Math.max(...L.nums)).length > 1 ? `${pos} · press ✓ when done` : pos;
+        // ✓ is only needed when one answer starts another (1 and 10–19); otherwise a full number goes in by itself
+        const needsOk = L.nums.some((x) => L.nums.some((y) => y !== x && String(y).startsWith(String(x))));
+        sub.textContent = needsOk ? `${pos} · press ✓ when done` : pos;
         entry.hidden = false;
         entry.textContent = buffer || ' ';
       } else {

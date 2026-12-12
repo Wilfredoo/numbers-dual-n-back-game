@@ -1,7 +1,7 @@
 // Offline support: cache the whole app on first visit, serve it from the cache after.
 // VERSION is set by tools/bump-version.sh. A new version means a new cache, so installed apps
 // download the new files.
-const VERSION = '1.14';
+const VERSION = '1.15';
 const CACHE = `numbers-${VERSION}`;
 const ASSETS = [
   './',
