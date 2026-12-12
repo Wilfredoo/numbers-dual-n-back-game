@@ -1,7 +1,7 @@
 // Offline support: cache the whole app on first visit, serve it from the cache after.
 // VERSION is set by tools/bump-version.sh. A new version means a new cache, so installed apps
 // download the new files.
-const VERSION = '1.12';
+const VERSION = '1.13';
 const CACHE = `numbers-${VERSION}`;
 const ASSETS = [
   './',
@@ -16,6 +16,9 @@ const ASSETS = [
   'js/speech.js',
   'js/games/digits.js',
   'js/games/nback.js',
+  'js/games/learn.js',
+  'js/numbers.js',
+  'js/sounds.js',
   'apple-touch-icon.png',
   'icons/orca-64.png',
   'icons/orca-180.png',

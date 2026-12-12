@@ -5,7 +5,7 @@ const SCHEMA = 3; // 2: Digit Memory level = number of digits. 3: progress per l
 const GAME_DEFAULTS = {
   digits: { level: 5, unlocked: 5, played: 0, correct: 0 }, // levels 3 and 4 are always open too
   nback: { n: 1, unlocked: 1, best: {} }, // best: { [n]: bestPercent }; starts at 1-back
-  learn: { best: null, passed: false }, // Learn the Numbers (passing opens the other games)
+  learn: { li: 0, ui: 0, best: {}, passed: false }, // Learn the Numbers levels; passing 0–10 opens the other games
 };
 
 // `known`: languages whose numbers you already know (all games open right away).

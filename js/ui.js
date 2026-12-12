@@ -17,7 +17,8 @@ export function h(tag, props = {}, ...children) {
 
 // Big on-screen number pad. onKey receives '0'-'9', 'back' or 'ok'.
 // Physical keyboards work too while the pad is on screen.
-export function keypad(onKey, { showBack = true, showOk = true } = {}) {
+// extra: more keys in a row below, e.g. [{ key: 'dog', label: '🐶' }].
+export function keypad(onKey, { showBack = true, showOk = true, extra = [] } = {}) {
   const press = (k) => (e) => { e.preventDefault(); onKey(k); };
   const key = (k, label = k, cls = '') =>
     h('button', { class: `key ${cls}`, type: 'button', 'data-key': k, onpointerdown: press(k) }, label);
@@ -26,6 +27,7 @@ export function keypad(onKey, { showBack = true, showOk = true } = {}) {
     showBack ? key('back', '⌫', 'key-fn') : h('span'),
     key('0'),
     showOk ? key('ok', '✓', 'key-ok') : h('span'),
+    extra.length ? h('div', { class: 'keypad-extra' }, extra.map((x) => key(x.key, x.label, 'key-extra'))) : null,
   );
   pad.setDisabled = (disabled) => pad.querySelectorAll('button').forEach((b) => { b.disabled = disabled; });
   pad.setOkEnabled = (enabled) => { const ok = pad.querySelector('[data-key="ok"]'); if (ok) ok.disabled = !enabled; };
@@ -44,6 +46,7 @@ export function bindKeyboard(onKey) {
     if (/^[0-9]$/.test(e.key)) onKey(e.key);
     else if (e.key === 'Backspace') onKey('back');
     else if (e.key === 'Enter') onKey('ok');
+    else if (/^[a-z]$/i.test(e.key)) onKey(`letter:${e.key.toLowerCase()}`);
     else return;
     e.preventDefault();
   };

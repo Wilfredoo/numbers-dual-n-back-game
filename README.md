@@ -4,9 +4,9 @@ Listening memory games for numbers. A static, offline-capable web app (PWA): no 
 no server, no build step. Progress is stored on the device.
 
 ## Games
-- **Learn the Numbers**: 20 digits, type each one as you hear it. Number tiles on screen to listen first and to replay the ones you missed. Passing it (80%) opens the other games in a language you're learning.
+- **Learn the Numbers**: 0–100 in small steps (0–5, 6–10, 0–10, 11–15, …, 0–100). 20 numbers per round, type each as you hear it. Number tiles on screen to listen first and to replay the ones you missed; from level 2 the tiles are mixed up. Passing 0–10 opens the other games in a language you're learning.
 - **Digit Memory** — hear a number, type it back. Level L = L + 2 digits; 3 correct in a row unlocks the next level.
-- **N-Back (audio)** — 20 digits, one every 2.5 s. While each digit plays, type the digit from N steps earlier. 80% unlocks N + 1.
+- **N-Back (audio)** — 20 sounds, one every 2.5 s. While each plays, type the one from N steps earlier. Levels 1, 2, 3, 4, 4b (+dog), 4c (+cat), 4d (+whale), 5–9. 80% unlocks the next.
 
 14 languages, each with its own progress. Mark the ones you already know ("I know") or are learning ("I'm learning"). Uses the device's built-in speech (works offline); where a device has no voice for a language, a related voice reads its number words.
 
@@ -39,6 +39,6 @@ js/speech.js       text-to-speech helpers
 js/storage.js      local progress
 js/ui.js           DOM helper + on-screen keypad
 js/listen.js       Hear-the-numbers tiles
-js/games/*.js      game modules (nback.js also runs Learn the Numbers): export mount(root, ctx) -> cleanup
+js/games/*.js      game modules (digits, nback, learn): export mount(root, ctx) -> cleanup
 icons/             app icons (orca)
 ```

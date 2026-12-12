@@ -113,7 +113,7 @@ export function mount(root, ctx) {
   }
 
   function onKey(k) {
-    if (phase !== 'input') return;
+    if (phase !== 'input' || !/^([0-9]|back|ok)$/.test(k)) return;
     pad.flash(k);
     const n = digitsForLevel(level);
     if (k === 'back') typed.pop();

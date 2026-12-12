@@ -5,6 +5,7 @@ import { numberPanel, stopListening } from './listen.js';
 import { VERSION } from './version.js';
 import * as digits from './games/digits.js';
 import * as nback from './games/nback.js';
+import * as learn from './games/learn.js';
 
 const app = document.getElementById('app');
 
@@ -62,15 +63,28 @@ const isKnown = (lang) => state.known.includes(lang);
 // In a language you're learning, the other games open once Learn the Numbers is passed.
 const locked = (id) => id !== 'learn' && !isKnown(state.lang) && !progress().learn.passed;
 
+// Each game's `research`: what well-run studies found, stated as they found it (no hype).
 const GAMES = {
-  learn: { mod: nback, mode: 'learn', title: 'Learn the Numbers',
-    blurb: 'Hear 20 digits and type each one as you hear it. Tap any number to hear it first.',
-    status: () => progress().learn.passed ? `Passed ✓ · best ${progress().learn.best}%`
-      : progress().learn.best != null ? `Best ${progress().learn.best}% · 80% to pass` : isKnown(state.lang) ? 'Warm-up' : 'Start here' },
+  learn: { mod: learn, title: 'Learn the Numbers',
+    blurb: 'Learn 0 to 100 in small steps: hear a number, type it. Tap any number to hear it first.',
+    status: () => {
+      const p = learn.learnLevels(progress().learn);
+      if (p.ui === 0 && p.best[0] == null) return isKnown(state.lang) ? 'Warm-up' : 'Start here';
+      return `${learn.levelTitle(p.ui)}` + (p.passed ? ' · games open ✓' : '');
+    },
+    research: {
+      text: 'Testing yourself beats re-studying. Students learning Swahili words remembered about 80% a week later when they kept recalling them, versus about 35% when they only studied them again.',
+      source: 'Karpicke & Roediger, Science, 2008' } },
   digits: { mod: digits, title: 'Digit Memory', blurb: 'Hear a number, then type it back. It gets longer as you level up.',
-    status: () => `Level ${progress().digits.unlocked} · ${digits.digitsForLevel(progress().digits.unlocked)} digits` },
-  nback: { mod: nback, mode: 'nback', title: 'N-Back', blurb: 'Hear 20 digits. While each one plays, type the digit from N steps earlier.',
-    status: () => `${progress().nback.unlocked}-back unlocked` },
+    status: () => `Level ${progress().digits.unlocked} · ${digits.digitsForLevel(progress().digits.unlocked)} digits`,
+    research: {
+      text: 'A review of 23 studies found that memory training like this reliably improves the trained skill and similar memory tasks, but showed no convincing gains in general abilities such as reading or reasoning.',
+      source: 'Melby-Lervåg & Hulme, Developmental Psychology, 2013' } },
+  nback: { mod: nback, title: 'N-Back', blurb: 'Hear 20 sounds. While each one plays, type the one from N steps earlier. Animal sounds join from 4b on.',
+    status: () => `${nback.levelLabel(nback.LEVELS[nback.nbackLevels(progress().nback).ui])} unlocked`,
+    research: {
+      text: 'A review of 33 n-back training studies found clear gains on n-back tasks, small gains on other working-memory tasks, and little to no effect on intelligence.',
+      source: 'Soveri et al., Psychonomic Bulletin & Review, 2017' } },
 };
 
 // Learning a language: Learn the Numbers first. Knowing it: the memory games first.
@@ -176,7 +190,9 @@ function renderHome() {
               h('span', { class: 'status' }, `🔒 Pass Learn the Numbers first`));
           }
           return h('a', { class: 'card' + (id === 'learn' && !isKnown(state.lang) ? ' featured' : ''), href: `#/${id}` },
-            h('h2', {}, g.title), h('p', {}, g.blurb), h('span', { class: 'status' }, g.status()));
+            h('h2', {}, g.title), h('p', {}, g.blurb), h('span', { class: 'status' }, g.status()),
+            g.research ? h('p', { class: 'research' }, h('span', { class: 'research-tag' }, 'Research'), ' ', g.research.text, ' ',
+              h('span', { class: 'research-src' }, `(${g.research.source})`)) : null);
         })),
       h('section', { class: 'settings' },
         numberPanel(state.lang),
