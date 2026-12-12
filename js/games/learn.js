@@ -118,6 +118,7 @@ export function mount(root, ctx) {
   const answerOpen = () => phase === 'running' && current >= 0 && answers[current] == null;
   const canGoNext = () => LEVELS.indexOf(L) + 1 <= prog.ui && LEVELS.indexOf(L) + 1 < LEVELS.length;
   // Could more digits still make a number of this level? If not, the answer is complete.
+  const fits = (s) => L.nums.some((x) => String(x).startsWith(s)); // s can still become a number of this level
   const canExtend = (s) => L.nums.some((x) => String(x).length > s.length && String(x).startsWith(s));
 
   function goNext() {
@@ -205,6 +206,14 @@ export function mount(root, ctx) {
     const open = answerOpen();
     pad.setDisabled(!open);
     pad.setOkEnabled(open && buffer.length > 0);
+    // only the digits that can lead to a number of this level (0–5: 6–9 are off)
+    pad.querySelectorAll('.key').forEach((b) => {
+      const d = b.dataset.key;
+      if (!/^[0-9]$/.test(d)) return;
+      const ok = fits(buffer + d);
+      b.classList.toggle('off', !ok);
+      if (open && !ok) b.disabled = true;
+    });
     pad.classList.toggle('live', open);
     pad.hidden = phase === 'ready' || phase === 'result';
     action.hidden = phase !== 'ready';
@@ -278,7 +287,7 @@ export function mount(root, ctx) {
     if (!answerOpen()) return;
     if (k === 'back') { buffer = buffer.slice(0, -1); pad.flash(k); render(); return; }
     if (k === 'ok') { if (buffer) { pad.flash(k); submit(); } return; }
-    if (!/^[0-9]$/.test(k) || buffer.length >= 3) return;
+    if (!/^[0-9]$/.test(k) || buffer.length >= 3 || !fits(buffer + k)) return;
     pad.flash(k);
     buffer += k;
     if (!canExtend(buffer)) submit(); // nothing longer fits this level: that's the answer

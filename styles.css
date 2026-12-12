@@ -149,6 +149,8 @@ a { color: inherit; text-decoration: none; }
 .key-ok { background: var(--good); color: #062014; }
 .key:disabled { opacity: .35; }
 .keypad > span { display: block; }
+.pad-slot { width: 100%; display: flex; justify-content: center; }
+.key.off { opacity: .12; }
 .keypad-extra { grid-column: 1 / -1; display: flex; justify-content: center; gap: 12px; }
 .keypad-extra .key { flex: 1; max-width: 33%; font-size: 40px; aspect-ratio: auto; padding: 10px 0; }
 
